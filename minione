@@ -562,7 +562,7 @@ db_mysql() {
 aws() {
     # try detect AWS instance by seeing 'Server: EC2ws' in headers
     type -t curl >/dev/null || return 1
-    curl --connect-timeout 1 http://169.254.169.254 -v 2>&1 | grep -q EC2
+    grep -q EC2 < <(curl --connect-timeout 1 http://169.254.169.254 -v 2>&1)
 }
 
 kvm() {
@@ -1070,8 +1070,8 @@ enable_epel() {
 # OpenNebula 7.4.3+ needs the ruby:3.3 module stream on EL9 (default is 3.0)
 needs_ruby33_module() {
     el9 || return 1
-    dnf -q repoquery --latest-limit 1 --requires opennebula-libs 2>/dev/null |
-        grep -q '^ruby >= 3\.3'
+    grep -q '^ruby >= 3\.3' \
+        < <(dnf -q repoquery --latest-limit 1 --requires opennebula-libs 2>/dev/null)
 }
 
 enable_ruby33_module() {
@@ -2058,7 +2058,7 @@ image_is_ready() {
         }
 
         # all images are ready
-        echo "$STATES" | grep -q -v rdy || return 0
+        grep -q -v rdy <<< "$STATES" || return 0
 
         sleep 1
     done
