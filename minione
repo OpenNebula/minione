@@ -492,6 +492,10 @@ centos() {
     [[ "$DISTNAME" =~ RedHat|AlmaLinux ]]
 }
 
+el9() {
+    [[ "$DISTNAME" =~ RedHat|AlmaLinux ]] && [[ "$DISTVER" == "9" ]]
+}
+
 el10() {
     [[ "$DISTNAME" =~ RedHat|AlmaLinux ]] && [[ "$DISTVER" == "10" ]]
 }
@@ -1063,6 +1067,18 @@ enable_epel() {
     fi
 }
 
+# OpenNebula 7.4.3+ needs the ruby:3.3 module stream on EL9 (default is 3.0)
+needs_ruby33_module() {
+    el9 || return 1
+    dnf -q repoquery --latest-limit 1 --requires opennebula-libs 2>/dev/null |
+        grep -q '^ruby >= 3\.3'
+}
+
+enable_ruby33_module() {
+    dnf -q -y module reset ruby || return 1
+    dnf -q -y module enable ruby:3.3
+}
+
 install_opennebula_pkgs() {
     install_pkg "${ONE_FE_PKGS[@]}" || return 1
     systemctl daemon-reload
@@ -1594,6 +1610,7 @@ if [[ "${KS}" = 'yes' ]]; then
     ONE_FE_PKGS+=(opennebula-ks)
     ONE_SERVICES+=(opennebula-ks)
 fi
+needs_ruby33_module && check "enable_ruby33_module" "Enabling Ruby 3.3 module stream"
 check "install_opennebula_pkgs" "Installing OpenNebula packages" 3
 $INSTALL_TERRAFORM && check "install_terraform" "Installing TerraForm"
 
